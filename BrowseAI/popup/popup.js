@@ -48,7 +48,8 @@ async function readCurrentPage() {
             "✓ Webpage successfully loaded";
 
         result.textContent =
-            "Webpage ready! Select a feature above.";
+            "WEBPAGE CONTENT\n\n" +
+            pageContent;
 
     } catch (error) {
 
