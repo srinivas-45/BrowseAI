@@ -63,34 +63,60 @@ async function readCurrentPage() {
 
         // Inject extraction function separately
 
-        
         const extraction = await chrome.scripting.executeScript({
-
-            target: { tabId: tab.id },
-
-            files: ["scripts/Readability.js"]
-
-        });
-
-        // Readability is injected, but its isolated world is separate.
-        // Use one function call that loads the library and extracts
-        // content in the same execution world instead.
-
-        const dataResponse = await chrome.scripting.executeScript({
 
             target: { tabId: tab.id },
 
             func: () => {
 
+                // Wait for the current DOM to settle briefly.
+                // This does not guarantee that every lazy-loaded
+                // section of the page has finished loading.
+
+                const documentClone = document.cloneNode(true);
+
+                // Remove unwanted elements from the clone.
+                const unwanted = documentClone.querySelectorAll(
+                    "script, style, nav, header, footer, aside, " +
+                    "iframe, form, button, noscript, svg"
+                );
+
+                unwanted.forEach(element => element.remove());
+
+                // Readability is available on the page's window
+                // after its library has been injected.
+                const article = new Readability(documentClone).parse();
+
+                if (article && article.textContent.trim().length > 200) {
+
+                    return {
+                        title: article.title || document.title,
+                        content: article.textContent.trim(),
+                        author: article.byline || "Not available",
+                        method: "Article extraction"
+                    };
+
+                }
+
+                // Fallback for documentation and pages
+                // that Readability cannot identify as articles.
+
+                const mainContent =
+                    document.querySelector("main") ||
+                    document.querySelector("article") ||
+                    document.querySelector('[role="main"]') ||
+                    document.body;
+
                 return {
                     title: document.title,
-                    content: document.body.innerText
+                    content: mainContent.innerText.trim(),
+                    author: "Not available",
+                    method: "Main content fallback"
                 };
 
             }
 
         });
-
 
         const data = extraction[0].result;
 
