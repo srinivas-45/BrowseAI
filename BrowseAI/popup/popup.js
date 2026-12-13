@@ -1,12 +1,17 @@
 
 let pageContent = "";
 let pageTitle = "";
+let pageAuthor = "";
 
-// Switch between tabs
+// ----------------------------------
+// TAB SWITCHING
+// ----------------------------------
+
 const tabs = document.querySelectorAll(".tab");
 const panels = document.querySelectorAll(".panel");
 
 tabs.forEach(tab => {
+
     tab.addEventListener("click", () => {
 
         tabs.forEach(t => t.classList.remove("active"));
@@ -17,13 +22,23 @@ tabs.forEach(tab => {
         document.getElementById(
             tab.dataset.tab
         ).classList.add("active");
+
     });
+
 });
 
-// Read current webpage
+
+// ----------------------------------
+// READ WEBPAGE
+// ----------------------------------
+
 async function readCurrentPage() {
 
     const result = document.getElementById("result");
+    const status = document.getElementById("pageStatus");
+
+    result.textContent = "Extracting webpage content...";
+    status.textContent = "Reading webpage...";
 
     try {
 
@@ -32,38 +47,135 @@ async function readCurrentPage() {
             currentWindow: true
         });
 
+        if (!tab || !tab.id) {
+            throw new Error("No active tab found.");
+        }
+
         const response = await chrome.scripting.executeScript({
+
             target: { tabId: tab.id },
-            func: () => ({
-                title: document.title,
-                content: document.body.innerText.slice(0, 10000)
-            })
+
+            files: [
+                "scripts/Readability.js"
+            ]
+
         });
 
-        pageTitle = response[0].result.title;
-        pageContent = response[0].result.content;
+        // Inject extraction function separately
+
+        const extraction = await chrome.scripting.executeScript({
+
+            target: { tabId: tab.id },
+
+            func: () => {
+
+                // Wait for the current DOM to settle briefly.
+                // This does not guarantee that every lazy-loaded
+                // section of the page has finished loading.
+
+                const documentClone = document.cloneNode(true);
+
+                // Remove unwanted elements from the clone.
+                const unwanted = documentClone.querySelectorAll(
+                    "script, style, nav, header, footer, aside, " +
+                    "iframe, form, button, noscript, svg"
+                );
+
+                unwanted.forEach(element => element.remove());
+
+                // Readability is available on the page's window
+                // after its library has been injected.
+                const article = new Readability(documentClone).parse();
+
+                if (article && article.textContent.trim().length > 200) {
+
+                    return {
+                        title: article.title || document.title,
+                        content: article.textContent.trim(),
+                        author: article.byline || "Not available",
+                        method: "Article extraction"
+                    };
+
+                }
+
+                // Fallback for documentation and pages
+                // that Readability cannot identify as articles.
+
+                const mainContent =
+                    document.querySelector("main") ||
+                    document.querySelector("article") ||
+                    document.querySelector('[role="main"]') ||
+                    document.body;
+
+                return {
+                    title: document.title,
+                    content: mainContent.innerText.trim(),
+                    author: "Not available",
+                    method: "Main content fallback"
+                };
+
+            }
+
+        });
+
+        const data = extraction[0].result;
+
+        pageTitle = data.title;
+        pageContent = data.content;
+        pageAuthor = data.author;
 
         document.getElementById("pageTitle").textContent = pageTitle;
-        document.getElementById("pageStatus").textContent =
-            "✓ Webpage successfully loaded";
+
+        status.textContent =
+            "✓ Successfully extracted using " + data.method;
 
         result.textContent =
-            "WEBPAGE CONTENT\n\n" +
-            pageContent;
+            "TITLE: " + pageTitle +
+            "\nAUTHOR: " + pageAuthor +
+            "\nCHARACTERS: " + pageContent.length +
+            "\n\n" + pageContent;
 
-    } catch (error) {
-
-        result.textContent =
-            "Unable to read this webpage. Try another website.";
-
-        document.getElementById("pageStatus").textContent =
-            "Webpage unavailable";
     }
+
+    catch (error) {
+
+        console.error("Extraction error:", error);
+
+        status.textContent = "Extraction failed";
+
+        result.textContent =
+            "Unable to extract this webpage.\n\n" +
+            error.message;
+
+    }
+
 }
 
-// Temporary feature handlers
+
+// ----------------------------------
+// READ BUTTON
+// ----------------------------------
+
+document.getElementById("readPage").addEventListener(
+    "click",
+    readCurrentPage
+);
+
+
+// ----------------------------------
+// TEMPORARY FEATURE HANDLERS
+// ----------------------------------
+
+function showMessage(message) {
+
+    document.getElementById("result").textContent = message;
+
+}
+
 document.getElementById("summarize").addEventListener("click", () => {
-    showMessage("Summarization will be connected to AI in the next phase.");
+
+    showMessage("AI summarization will be integrated next.");
+
 });
 
 document.getElementById("askButton").addEventListener("click", () => {
@@ -77,14 +189,19 @@ document.getElementById("askButton").addEventListener("click", () => {
 
     showMessage("Your question: " + question +
         "\n\nAI integration is coming next.");
+
 });
 
 document.getElementById("extractButton").addEventListener("click", () => {
-    showMessage("Information extraction will be connected next.");
+
+    showMessage("Information extraction will be integrated next.");
+
 });
 
 document.getElementById("notesButton").addEventListener("click", () => {
-    showMessage("Smart notes generation will be connected next.");
+
+    showMessage("Smart notes generation will be integrated next.");
+
 });
 
 document.getElementById("translateButton").addEventListener("click", () => {
@@ -92,18 +209,13 @@ document.getElementById("translateButton").addEventListener("click", () => {
     const language = document.getElementById("language").value;
 
     showMessage("Translation to " + language +
-        " will be connected next.");
+        " will be integrated next.");
+
 });
 
-function showMessage(message) {
-    document.getElementById("result").textContent = message;
-}
 
-// Initialize
-// Read webpage when button is clicked
-document.getElementById("readPage").addEventListener("click", () => {
-    readCurrentPage();
-});
+// ----------------------------------
+// INITIALIZE
+// ----------------------------------
 
-// Automatically read webpage when extension opens
 readCurrentPage();
