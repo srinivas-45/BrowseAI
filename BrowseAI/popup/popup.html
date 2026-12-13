@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,21 +8,114 @@
     <title>BrowseAI</title>
     <link rel="stylesheet" href="popup.css">
 </head>
+
 <body>
 
-    <div class="container">
-        <h1>BrowseAI</h1>
-        <p>Your AI-powered browser assistant</p>
+    <div class="app">
 
-        <button id="readPage">
-            Read Current Page
-        </button>
+        <header>
+            <div class="logo">✦ BrowseAI</div>
+            <span class="status">● Ready</span>
+        </header>
 
-        <div id="result">
-            Your webpage content will appear here.
+        <section class="welcome">
+            <h2>Your AI Browser Assistant</h2>
+            <p>Understand any webpage instantly.</p>
+        </section>
+
+        <div class="page-info">
+            <h4>Current webpage</h4>
+            <p id="pageTitle">No webpage selected</p>
+            <span id="pageStatus">Waiting for webpage...</span>
         </div>
+
+        <nav class="tabs">
+            <button class="tab active" data-tab="summary">
+                Summary
+            </button>
+
+            <button class="tab" data-tab="ask">
+                Ask AI
+            </button>
+
+            <button class="tab" data-tab="extract">
+                Extract
+            </button>
+
+            <button class="tab" data-tab="notes">
+                Notes
+            </button>
+
+            <button class="tab" data-tab="translate">
+                Translate
+            </button>
+        </nav>
+
+        <main>
+
+            <section class="panel active" id="summary">
+                <h3>Page Summary</h3>
+                <p>Generate a quick summary of this webpage.</p>
+                <button class="primary" id="summarize">
+                    ✨ Summarize Page
+                </button>
+            </section>
+
+            <section class="panel" id="ask">
+                <h3>Ask anything</h3>
+                <input id="question"
+                    placeholder="Ask something about this page...">
+                <button class="primary" id="askButton">
+                    Ask AI
+                </button>
+            </section>
+
+            <section class="panel" id="extract">
+                <h3>Important Information</h3>
+                <p>Extract the key points from this webpage.</p>
+                <button class="primary" id="extractButton">
+                    Extract Information
+                </button>
+            </section>
+
+            <section class="panel" id="notes">
+                <h3>Smart Notes</h3>
+                <p>Generate study notes from this webpage.</p>
+                <button class="primary" id="notesButton">
+                    Generate Notes
+                </button>
+            </section>
+
+            <section class="panel" id="translate">
+                <h3>Translate Page</h3>
+                <select id="language">
+                    <option value="Hindi">Hindi</option>
+                    <option value="Telugu">Telugu</option>
+                    <option value="English">English</option>
+                    <option value="Spanish">Spanish</option>
+                    <option value="French">French</option>
+                </select>
+                <button class="primary" id="translateButton">
+                    Translate
+                </button>
+            </section>
+
+        </main>
+
+        <div class="output">
+            <h3>Results</h3>
+            <div id="result">
+                Your AI-generated results will appear here.
+            </div>
+        </div>
+
+        <footer>
+            Powered by BrowseAI
+        </footer>
+
     </div>
 
     <script src="popup.js"></script>
+
 </body>
 </html>
