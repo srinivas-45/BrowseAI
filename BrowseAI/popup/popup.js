@@ -172,9 +172,56 @@ function showMessage(message) {
 
 }
 
-document.getElementById("summarize").addEventListener("click", () => {
 
-    showMessage("AI summarization will be integrated next.");
+document.getElementById("summarize").addEventListener("click", async () => {
+
+    const result = document.getElementById("result");
+
+    if (!pageContent) {
+        showMessage("Please read the webpage first.");
+        return;
+    }
+
+    result.textContent = "Sending webpage to BrowseAI backend...";
+
+    try {
+
+        const response = await fetch(
+            "http://localhost:3000/api/test",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    title: pageTitle,
+                    content: pageContent
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Backend request failed");
+        }
+
+        result.textContent =
+            "✓ Backend Connected!\n\n" +
+            "Page: " + data.title + "\n" +
+            "Characters received: " + data.characters + "\n\n" +
+            data.message;
+
+    } catch (error) {
+
+        console.error(error);
+
+        result.textContent =
+            "Backend connection failed:\n" + error.message;
+
+    }
 
 });
 
