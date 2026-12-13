@@ -99,4 +99,10 @@ function showMessage(message) {
 }
 
 // Initialize
+// Read webpage when button is clicked
+document.getElementById("readPage").addEventListener("click", () => {
+    readCurrentPage();
+});
+
+// Automatically read webpage when extension opens
 readCurrentPage();
